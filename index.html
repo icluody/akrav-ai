@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AKRAV AI - Splash</title>
+    <style>
+        /* إعدادات الصفحة الأساسية - سواد مطلق */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000000; /* سواد كامل بدون أي تدرج */
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: sans-serif;
+        }
+
+        /* حاوية الأيقونة الرئيسية */
+        .logo-container {
+            position: relative;
+            animation: zoomInBlur 1.2s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+
+        .main-logo {
+            width: 180px; /* حجم أيقونة التطبيق */
+            height: 180px;
+            border-radius: 40px; /* حواف ناعمة للأيقونة */
+            object-fit: cover;
+        }
+
+        /* أيقونة المنتج أسفل الصفحة */
+        .footer-container {
+            position: absolute;
+            bottom: 40px;
+            animation: fadeIn 1.5s ease-in forwards;
+        }
+
+        .product-icon {
+            width: 50px; /* حجم صغير للمنتج أسفل الصفحة */
+            height: auto;
+            opacity: 0.8;
+        }
+
+        /* تأثير الدخول الذهبي (Zoom + Fade) */
+        @keyframes zoomInBlur {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+                filter: blur(10px);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                filter: blur(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 0.8; transform: translateY(0); }
+        }
+
+        /* تأثير الانتقال المذهل (الخروج) */
+        .exit-animation {
+            animation: screenExit 0.8s cubic-bezier(0.7, 0, 0.3, 1) forwards !important;
+        }
+
+        @keyframes screenExit {
+            0% {
+                transform: scale(1);
+                filter: brightness(1);
+            }
+            100% {
+                transform: scale(5); /* تأثير التكبير المفاجئ للانتقال */
+                filter: brightness(0);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="logo-container" id="logo">
+        <img src="https://i.ibb.co/gFybhZ4F/Picsart-26-01-04-18-25-18-712.jpg" alt="AKRAV AI Logo" class="main-logo">
+    </div>
+
+    <div class="footer-container">
+        <img src="https://i.ibb.co/Q7yWbBN2/1766492649183.png" alt="Product Icon" class="product-icon">
+    </div>
+
+    <script>
+        // الانتظار لمدة 2 ثانية ثم البدء في حركة الانتقال
+        setTimeout(() => {
+            const logo = document.getElementById('logo');
+            document.body.classList.add('exit-animation');
+            
+            // الانتقال الفعلي لملف الذكاء الاصطناعي بعد انتهاء حركة الخروج
+            setTimeout(() => {
+                window.location.href = 'ai.html';
+            }, 700); // مدة حركة الخروج
+            
+        }, 2000); // 2000 مللي ثانية = 2 ثانية
+    </script>
+</body>
+</html>

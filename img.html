@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معاينة صورة - AKRAV Ai</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: linear-gradient(135deg, #0a0a0a 0%, #161616 100%); 
+            color: #f0f0f0; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .image-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(20px);
+        }
+        
+        .image-wrapper {
+            position: relative;
+            max-width: 95%;
+            max-height: 85%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 75vh;
+            object-fit: contain;
+            border-radius: 12px;
+            box-shadow: 0 25px 60px rgba(197, 160, 89, 0.25);
+            border: 3px solid rgba(197, 160, 89, 0.3);
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .image-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 15px;
+            background: rgba(26, 26, 26, 0.8);
+            border-radius: 16px;
+            border: 1px solid rgba(197, 160, 89, 0.2);
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.4s ease-out 0.2s both;
+        }
+        
+        .control-btn {
+            background: linear-gradient(135deg, rgba(197, 160, 89, 0.9), rgba(176, 140, 70, 0.9));
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(197, 160, 89, 0.3);
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(197, 160, 89, 0.4);
+            background: linear-gradient(135deg, rgba(197, 160, 89, 1), rgba(176, 140, 70, 1));
+        }
+        
+        .control-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .control-btn.secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .image-info {
+            text-align: center;
+            padding: 15px;
+            background: rgba(26, 26, 26, 0.6);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            animation: fadeIn 0.6s ease-out 0.4s both;
+        }
+        
+        .image-title {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #c5a059, #e0c070);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .image-meta {
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .back-btn {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: white;
+            font-size: 24px;
+            z-index: 10;
+        }
+        
+        .back-btn:hover {
+            background: rgba(197, 160, 89, 0.8);
+            transform: rotate(90deg) scale(1.1);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            height: 100vh;
+        }
+        
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(197, 160, 89, 0.1);
+            border-top-color: #c5a059;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            text-align: center;
+            padding: 40px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .error-icon {
+            font-size: 60px;
+            color: #ff4444;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .control-btn {
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+            
+            .image-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-container" id="loading">
+        <div class="loader"></div>
+        <div style="color: #c5a059; font-weight: 600; font-size: 16px;">جاري تحميل الصورة...</div>
+    </div>
+    
+    <div class="image-container" id="imageContainer" style="display: none;">
+        <a href="javascript:window.close()" class="back-btn">
+            <i class="fas fa-times"></i>
+        </a>
+        
+        <div class="image-wrapper">
+            <div class="image-info">
+                <div class="image-title">معاينة الصورة - AKRAV Ai</div>
+                <div class="image-meta">تم إنشاء هذه الصورة بواسطة الذكاء الاصطناعي المتقدم</div>
+            </div>
+            
+            <img id="previewImage" class="image-preview" alt="الصورة المولدة بالذكاء الاصطناعي">
+            
+            <div class="image-controls">
+                <button class="control-btn" onclick="downloadImage()">
+                    <i class="fas fa-download"></i>
+                    تنزيل الصورة
+                </button>
+                
+                <button class="control-btn secondary" onclick="shareImage()">
+                    <i class="fas fa-share-alt"></i>
+                    مشاركة
+                </button>
+                
+                <button class="control-btn secondary" onclick="openInNewTab()">
+                    <i class="fas fa-external-link-alt"></i>
+                    فتح في علامة تبويب جديدة
+                </button>
+                
+                <button class="control-btn secondary" onclick="copyImageLink()">
+                    <i class="fas fa-link"></i>
+                    نسخ الرابط
+                </button>
+            </div>
+            
+            <div class="image-meta" id="imageDetails">
+                <i class="fas fa-info-circle"></i>
+                اضغط على الصورة للتكبير/التصغير. استخدم عجلة الماوس للتحكم في مستوى التكبير.
+            </div>
+        </div>
+    </div>
+    
+    <div class="error-message" id="errorContainer" style="display: none;">
+        <div class="error-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <h2 style="color: white; margin-bottom: 15px; font-size: 24px;">حدث خطأ</h2>
+        <p style="color: #aaa; margin-bottom: 25px; line-height: 1.6;" id="errorText"></p>
+        <button class="control-btn" onclick="window.close()">
+            <i class="fas fa-arrow-right"></i>
+            العودة إلى AKRAV Ai
+        </button>
+    </div>
+
+    <script>
+        // ألوان ثابتة
+        const accentColor = '#c5a059';
+        
+        // الحصول على رابط الصورة من sessionStorage
+        function getImageUrl() {
+            try {
+                return sessionStorage.getItem('akrav_preview_image') || '';
+            } catch (e) {
+                console.error('Error reading from sessionStorage:', e);
+                return '';
+            }
+        }
+        
+        // تحميل الصورة وعرضها
+        function loadImage() {
+            const imageUrl = getImageUrl();
+            
+            if (!imageUrl) {
+                showError('لم يتم العثور على رابط الصورة. يرجى العودة وإنشاء صورة جديدة.');
+                return;
+            }
+            
+            const img = document.getElementById('previewImage');
+            const loading = document.getElementById('loading');
+            const container = document.getElementById('imageContainer');
+            
+            img.onload = function() {
+                loading.style.display = 'none';
+                container.style.display = 'flex';
+                
+                // إضافة خاصية التكبير/التصغير للصورة
+                let scale = 1;
+                img.onwheel = function(e) {
+                    e.preventDefault();
+                    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+                    scale = Math.min(Math.max(0.5, scale + delta), 3);
+                    img.style.transform = `scale(${scale})`;
+                };
+                
+                img.onclick = function() {
+                    scale = scale === 1 ? 1.5 : 1;
+                    img.style.transform = `scale(${scale})`;
+                    img.style.transition = 'transform 0.3s ease';
+                };
+            };
+            
+            img.onerror = function() {
+                showError('فشل تحميل الصورة. قد يكون الرابط غير صالح أو انتهت صلاحيته.');
+            };
+            
+            img.src = imageUrl;
+        }
+        
+        // تنزيل الصورة
+        function downloadImage() {
+            const imageUrl = getImageUrl();
+            if (!imageUrl) {
+                alert('لا يوجد رابط للصورة');
+                return;
+            }
+            
+            fetch(imageUrl)
+                .then(response => response.blob())
+                .then(blob => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `AKRAV_Ai_Image_${Date.now()}.jpg`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    showNotification('بدأ تنزيل الصورة...');
+                })
+                .catch(() => {
+                    // طريقة احتياطية
+                    const a = document.createElement('a');
+                    a.href = imageUrl;
+                    a.download = `AKRAV_Ai_Image_${Date.now()}.jpg`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    showNotification('بدأ تنزيل الصورة (طريقة احتياطية)...');
+                });
+        }
+        
+        // مشاركة الصورة
+        async function shareImage() {
+            const imageUrl = getImageUrl();
+            
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'صورة مولدة بالذكاء الاصطناعي - AKRAV Ai',
+                        text: 'انظر إلى هذه الصورة المذهلة التي تم إنشاؤها بواسطة AKRAV Ai!',
+                        url: imageUrl
+                    });
+                    showNotification('تمت المشاركة بنجاح!');
+                } catch (err) {
+                    console.log('تم إلغاء المشاركة:', err);
+                }
+            } else {
+                copyImageLink();
+            }
+        }
+        
+        // فتح في علامة تبويب جديدة
+        function openInNewTab() {
+            const imageUrl = getImageUrl();
+            if (imageUrl) {
+                window.open(imageUrl, '_blank');
+            }
+        }
+        
+        // نسخ رابط الصورة
+        function copyImageLink() {
+            const imageUrl = getImageUrl();
+            if (!imageUrl) {
+                alert('لا يوجد رابط للصورة');
+                return;
+            }
+            
+            navigator.clipboard.writeText(imageUrl)
+                .then(() => showNotification('تم نسخ رابط الصورة إلى الحافظة!'))
+                .catch(() => {
+                    const textArea = document.createElement('textarea');
+                    textArea.value = imageUrl;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    showNotification('تم نسخ رابط الصورة إلى الحافظة!');
+                });
+        }
+        
+        // عرض خطأ
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('errorContainer').style.display = 'block';
+            document.getElementById('errorText').textContent = message;
+        }
+        
+        // عرض إشعار
+        function showNotification(text) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: linear-gradient(135deg, ${accentColor}, #b08c46);
+                color: white;
+                padding: 12px 25px;
+                border-radius: 10px;
+                z-index: 10000;
+                animation: slideDown 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+                font-weight: 600;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            `;
+            notification.textContent = text;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideUp 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+                setTimeout(() => notification.remove(), 500);
+            }, 2500);
+        }
+        
+        // تحميل الصورة عند بدء التشغيل
+        document.addEventListener('DOMContentLoaded', loadImage);
+        
+        // CSS للرسوم المتحركة
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideDown {
+                from { transform: translateX(-50%) translateY(-100px); opacity: 0; }
+                to { transform: translateX(-50%) translateY(0); opacity: 1; }
+            }
+            @keyframes slideUp {
+                from { transform: translateX(-50%) translateY(0); opacity: 1; }
+                to { transform: translateX(-50%) translateY(-100px); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
