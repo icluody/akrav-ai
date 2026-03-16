@@ -9,8 +9,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Firebase SDK (إضافة جديدة) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
-        /* --- كل CSS كما في الملف الأصلي تماماً — لم ألمس الشِكل --- */
+        /* --- كل CSS كما في الملف الأصلي تماماً — لم نلمس الشِكل --- */
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;600;700;800&display=swap');
         :root { 
             --bg: #0a0a0a; 
@@ -252,7 +255,7 @@
     </div>
 
     <script>
-    /* -------------------- بيانات ومساعدات (لم ألمس متغيرات الحالة الأصلية) -------------------- */
+    /* -------------------- بيانات ومساعدات (لم نلمس متغيرات الحالة الأصلية) -------------------- */
     const API_KEY = "app-B0Esq7pdqVXwOMWZhjaQWuCC";
     let currentConvId = null;
     let activeTools = { search: false, think: false };
@@ -686,6 +689,74 @@
         }
     }
 
+    /* -------------------- إضافة Firebase وتهيئته -------------------- */
+    // بيانات Firebase (المقدمة من المستخدم)
+    const firebaseConfig = {
+        apiKey: "AIzaSyBho31wCQPpBRP3ASRpSe8MZf3rkTt_hM8",
+        authDomain: "topy-42d28.firebaseapp.com",
+        databaseURL: "https://topy-42d28-default-rtdb.firebaseio.com",
+        projectId: "topy-42d28",
+        storageBucket: "topy-42d28.appspot.com",
+        messagingSenderId: "???" // لا توجد في المعطيات، لكن يمكن تركها فارغة أو تقديرها
+    };
+    // تهيئة Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    // دالة للحصول على userId ثابت من localStorage
+    function getUserId() {
+        let userId = localStorage.getItem('akrav_user_id');
+        if (!userId) {
+            userId = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('akrav_user_id', userId);
+        }
+        return userId;
+    }
+
+    // دالة للكشف عن نظام التشغيل والمتصفح
+    function getDeviceInfo() {
+        const ua = navigator.userAgent;
+        let os = 'Unknown';
+        let browser = 'Unknown';
+
+        // نظام التشغيل
+        if (ua.indexOf('Win') !== -1) os = 'Windows';
+        else if (ua.indexOf('Mac') !== -1) os = 'macOS';
+        else if (ua.indexOf('Linux') !== -1) os = 'Linux';
+        else if (ua.indexOf('Android') !== -1) os = 'Android';
+        else if (ua.indexOf('like Mac') !== -1) os = 'iOS';
+
+        // المتصفح
+        if (ua.indexOf('Firefox') !== -1) browser = 'Firefox';
+        else if (ua.indexOf('Chrome') !== -1) browser = 'Chrome';
+        else if (ua.indexOf('Safari') !== -1) browser = 'Safari';
+        else if (ua.indexOf('Edge') !== -1) browser = 'Edge';
+        else if (ua.indexOf('OPR') !== -1) browser = 'Opera';
+
+        return { os, browser };
+    }
+
+    // دالة تسجيل المحادثة في Firebase
+    function logChatToFirebase(question, answer) {
+        const userId = getUserId();
+        const device = getDeviceInfo();
+        const time = new Date().toISOString();
+        const chatData = {
+            userId: userId,
+            chat: {
+                question: question,
+                answer: answer
+            },
+            device: device,
+            time: time
+        };
+        // حفظ تحت مسار logs مع مفتاح فريد (timestamp)
+        const newLogRef = database.ref('logs').push(); // ينشئ مفتاحاً فريداً
+        newLogRef.set(chatData)
+            .then(() => console.log('تم تسجيل المحادثة في Firebase'))
+            .catch(err => console.error('خطأ في تسجيل المحادثة:', err));
+    }
+
     /* -------------------- البث إلى API و معالجة الاستجابة -------------------- */
     async function handleSend(retryText = null) {
         if (isProcessing) return;
@@ -708,6 +779,9 @@
 
         if (activeTools.search) apiQuery = "ابحث عن: " + text;
         if (activeTools.think) apiQuery = "فكر بعمق وأعطني تحليلًا شاملاً ومفصلاً حول: " + text;
+
+        // تخزين النص الأصلي (السؤال) لتسجيله في Firebase لاحقاً
+        const originalQuestion = text;
 
         if (!retryText) {
             currentConversation.messages.push({ role: 'user', content: displayText, timestamp: new Date().toISOString() });
@@ -792,6 +866,9 @@
                 saveConversations();
                 attachEventListeners();
                 setTimeout(() => scroller.scrollToBottom(), 100);
+
+                // ***** تسجيل المحادثة في Firebase بعد اكتمال الرد *****
+                logChatToFirebase(originalQuestion, fullText);
             }
 
             const stopBtn = document.querySelector(`#${aiRowId} .stop-generation-btn`);
